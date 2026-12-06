@@ -13,11 +13,11 @@ esac
 remove_package_files() {
     local pkg="$1" dir="$2" exe="$3"
     # Démarrage automatique (créé par postinstall_debian.sh)
-    rm -f "/etc/xdg/autostart/${pkg}.desktop"
+    rm -f "/etc/xdg/autostart/$pkg.desktop"
     # Binaire renommé par postinstall_debian.sh (non suivi par dpkg)
-    rm -f "${dir}/${exe}.bin"
+    rm -f "$dir/$exe.bin"
     rmdir "$dir" 2>/dev/null || true
-    echo "🧹 [postremove] ${pkg} : démarrage automatique et fichiers résiduels supprimés"
+    echo "🧹 [postremove] $pkg : démarrage automatique et fichiers résiduels supprimés"
 }
 
 case "${DPKG_MAINTSCRIPT_PACKAGE:-}" in

@@ -41,18 +41,18 @@ install_autostart() {
     local pkg="$1" dir="$2" exe="$3" name="$4"
     [ -d "$dir" ] || return 0
     mkdir -p /etc/xdg/autostart
-    cat > "/etc/xdg/autostart/${pkg}.desktop" << EOF
+    cat > "/etc/xdg/autostart/$pkg.desktop" << EOF
 [Desktop Entry]
 Type=Application
-Name=${name}
-Comment=Démarrage automatique de ${name}
-Exec=${dir}/${exe}
-Icon=${exe}
+Name=$name
+Comment=Démarrage automatique de $name
+Exec=$dir/$exe
+Icon=$exe
 Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF
-    chmod 644 "/etc/xdg/autostart/${pkg}.desktop" || true
-    echo "🚀 [postinstall] Démarrage automatique activé pour tous les utilisateurs: /etc/xdg/autostart/${pkg}.desktop"
+    chmod 644 "/etc/xdg/autostart/$pkg.desktop" || true
+    echo "🚀 [postinstall] Démarrage automatique activé pour tous les utilisateurs: /etc/xdg/autostart/$pkg.desktop"
 }
 
 case "${DPKG_MAINTSCRIPT_PACKAGE:-}" in
