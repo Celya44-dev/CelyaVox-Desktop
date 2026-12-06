@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.8] - 2026-12-06
+
+### Added
+- USB headset call control (HID Telephony: Jabra, Poly/Plantronics, EPOS/Sennheiser, Yealink…):
+  - hook switch answers a ringing call / hangs up the current call, mute button toggles mute, reject/drop button rejects a ringing call
+  - headset LEDs (off-hook, ring, mute) and ringer follow the call state sent by the web app
+  - implemented with WebHID in a hidden window (`headset/`), no native module; requires the matching `app/Phone` (phone.js) change
+  - Linux: udev rule `/etc/udev/rules.d/70-celyavox-headsets.rules` installed by the .deb to grant hidraw access
+
+- Automatic start at logon, enabled **at installation for all users**:
+  - Windows setup.exe and MSI: `HKLM\Software\Microsoft\Windows\CurrentVersion\Run`, removed on uninstall
+  - Linux .deb: `/etc/xdg/autostart/celyavox.desktop`, removed on uninstall (new `postremove_debian.sh`)
+  - macOS, AppImage, Windows portable: registered by the app on first launch only, then the user's choice is respected
+  - development mode (`npm start`): always forced, with the same environment (`--app-env=`)
+
+### Fixed
+- macOS Dock `activate` and SAML login now target the main window explicitly (a hidden window is now always present)
+- Automatic start did nothing on Linux (`setLoginItemSettings` is macOS/Windows only)
+- Windows portable registered its temporary extraction folder, which no longer exists at next logon
+- The app re-enabled automatic start on every launch, overriding users who had disabled it
+- Old per-user `HKCU\...\Run` entry is removed (now handled by the installer, avoids a double launch)
+
 ## [1.1.7] - 2026-11-26
 
 ### Fixed

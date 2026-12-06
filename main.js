@@ -22,11 +22,18 @@ const path = require('path');
 const fs = require('fs');
 const Logger = require(path.join(__dirname, 'logger'));
 const configLocations = require('./config-locations');
+const { configureAutoLaunch } = require('./autostart');
 
 // ============================================================
 // ÉTAPE 1: Définir APP_ENV TRÈS TÔT avant tout autre code
 // ============================================================
 // Ceci doit être fait AVANT setupUserDataPath() et AVANT que saml-package soit chargé
+// --app-env=dev|prod : utilisé par le démarrage automatique du mode développement
+const appEnvArg = process.argv.find(arg => typeof arg === 'string' && arg.startsWith('--app-env='));
+if (appEnvArg) {
+  const value = appEnvArg.slice('--app-env='.length);
+  if (value === 'dev' || value === 'prod') process.env.APP_ENV = value;
+}
 if (!process.env.APP_ENV) {
   try {
     const packageJson = require('./package.json');
@@ -581,6 +588,8 @@ let mainWindow;
 let tray;
 let lastAutoFocusTs = 0;
 let notificationWindow = null;
+let headsetWindow = null;
+let lastHeadsetCallState = { ringing: false, offHook: false, muted: false };
 let lastAlreadyRunningDialogTs = 0;
 let trayLeftMenuCache = { hasActiveCall: false, favorites: [] };
 let updateNativeTrayMenu = null;
@@ -761,6 +770,85 @@ async function promptToRegisterTelProtocolClient() {
   }
   markTelProtocolPromptShown();
 }
+
+// ----------------------
+// Casque USB (HID Téléphonie) : décroché / raccroché / muet
+// ----------------------
+// Une fenêtre cachée (headset/headset.html) lit le casque via WebHID.
+//   casque → 'headset:event' → page : 'headset-hook' | 'headset-mute' | 'headset-reject'
+//   page   → 'headset-call-state' { ringing, offHook, muted } → casque (voyants, sonnerie)
+
+function getMainWindow() {
+  return (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : null;
+}
+
+const HEADSET_EVENTS = ['hook', 'mute', 'reject'];
+
+function setupHeadsetPermissions() {
+  // Autoriser l'accès HID à la fenêtre locale du casque uniquement (pas au site distant)
+  session.defaultSession.setDevicePermissionHandler((details) => {
+    if (details.deviceType === 'hid') {
+      return details.origin === 'file://';
+    }
+    return false;
+  });
+}
+
+function createHeadsetWindow() {
+  if (headsetWindow && !headsetWindow.isDestroyed()) return;
+  try {
+    setupHeadsetPermissions();
+    headsetWindow = new BrowserWindow({
+      show: false,
+      width: 320,
+      height: 200,
+      skipTaskbar: true,
+      webPreferences: {
+        preload: path.join(__dirname, 'headset', 'headset-preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        backgroundThrottling: false
+      }
+    });
+    headsetWindow.loadFile(path.join(__dirname, 'headset', 'headset.html'));
+    headsetWindow.webContents.on('did-finish-load', () => {
+      headsetWindow.webContents.send('headset:call-state', lastHeadsetCallState);
+    });
+    headsetWindow.on('closed', () => { headsetWindow = null; });
+    logger.log('🎧 Gestion du casque USB initialisée');
+  } catch (err) {
+    logger.error(`❌ Impossible d'initialiser la gestion du casque: ${err.message}`);
+  }
+}
+
+// Bouton du casque → page
+ipcMain.on('headset:event', (event, data) => {
+  if (!headsetWindow || event.sender !== headsetWindow.webContents) return;
+  const name = data && data.event;
+  if (!HEADSET_EVENTS.includes(name)) return;
+  const target = getMainWindow();
+  if (!target) return;
+  target.webContents.send(`headset-${name}`, data.payload || {});
+});
+
+ipcMain.on('headset:log', (event, message) => {
+  if (!headsetWindow || event.sender !== headsetWindow.webContents) return;
+  logger.log(`🎧 ${message}`);
+});
+
+// État de l'appel envoyé par la page → casque
+ipcMain.on('headset-call-state', (event, state) => {
+  const target = getMainWindow();
+  if (!target || event.sender !== target.webContents) return;
+  lastHeadsetCallState = {
+    ringing: !!(state && state.ringing),
+    offHook: !!(state && state.offHook),
+    muted: !!(state && state.muted)
+  };
+  if (headsetWindow && !headsetWindow.isDestroyed()) {
+    headsetWindow.webContents.send('headset:call-state', lastHeadsetCallState);
+  }
+});
 
 // ----------------------
 // Empêcher plusieurs instances
@@ -1591,7 +1679,8 @@ ipcMain.handle('init-saml-auth', async (event) => {
     const { BrowserWindow } = require('electron');
     
     // Obtenir la fenêtre principale
-    let mainWindow = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+    // Fenêtre principale (pas la fenêtre cachée du casque ni la notification)
+    let mainWindow = getMainWindow();
     console.log('[DEBUG] mainWindow trouvée?', !!mainWindow);
     
     if (!mainWindow) {
@@ -1690,9 +1779,13 @@ app.whenReady().then(async () => {
   
   registerTelProtocolClient();
 
-  // Configure auto-launch at system startup
-  app.setLoginItemSettings({ openAtLogin: true });
-  console.log('🚀 Auto-launch configuré: application se lancera au démarrage du système');
+  // Démarrage automatique à l'ouverture de session (voir autostart.js)
+  configureAutoLaunch({
+    logger,
+    userDataDir: globalUserDataPath,
+    appEnv: process.env.APP_ENV,
+    appName: process.env.APP_ENV === 'dev' ? 'CelyaVox-dev' : 'CelyaVox'
+  });
 
   if (process.platform === 'darwin') {
     try {
@@ -1789,6 +1882,7 @@ app.whenReady().then(async () => {
   });
 
   await createWindow();
+  createHeadsetWindow();
   promptToRegisterTelProtocolClient().catch(err => {
     console.error('❌ Erreur prompt handler tel:', err);
   });
@@ -1921,7 +2015,8 @@ app.whenReady().then(async () => {
 
   // 🍎 macOS : comportement du Dock
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    // La fenêtre cachée du casque existe toujours : tester la fenêtre principale
+    if (!mainWindow || mainWindow.isDestroyed()) createWindow();
     else mainWindow.show();
   });
 });
