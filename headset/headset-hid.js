@@ -9,7 +9,7 @@
  *   hook   { offHook: bool }  bouton/état décroché-raccroché (Hook Switch, absolu)
  *   hook   { toggle: true }   bouton décroché-raccroché à bascule (Hook Switch, relatif)
  *   mute   {}                 bouton muet (Phone Mute, front montant)
- *   reject {}                 bouton rejet/fin d'appel (Drop, Line Busy)
+ *   reject {}                 bouton rejet/fin d'appel (Drop)
  *
  * État de l'appel (reçu de la page) → voyants et sonnerie du casque :
  *   { ringing, offHook, muted } → LED Off-Hook, LED Ring, Ringer, LED Mute
@@ -155,9 +155,12 @@
           if (rising) emit('mute', {});
           break;
         case USAGE.DROP:
-        case USAGE.LINE_BUSY:
           if (rising) emit('reject', {});
           break;
+        // LINE_BUSY n'est pas un bouton : c'est un indicateur d'état que
+        // certains casques (Yealink UH48...) lèvent au décroché, juste avant
+        // HOOK_SWITCH. Le traiter comme un rejet raccrochait l'appel entrant.
+        // Il reste listé dans USAGE pour apparaître dans les logs.
         default:
           break;
       }
