@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Windows **dev** packages (`CelyaVox-dev-<version>-setup.exe`, `.msi`, portable `.exe`): `npm run dist:win:dev` and a "Build for Windows (dev)" CI step
+- **RPM** package re-enabled (prod and dev), with the same post-install/post-remove scripts as the .deb (launcher, autostart, headset udev rule); the CI installs `rpm` and uploads the `.rpm` files
+
+### Fixed
+- Linux .deb/.rpm upgrades kept running the **previous** Electron binary: the post-install script only refreshed `celyavox.bin` on first install
+- `postremove_debian.sh` now understands rpm arguments (`0` = uninstall, `1` = upgrade)
+- Windows post-install scripts assumed the executable was `CelyaVox.exe`; the product name is now passed by the installer (`CelyaVox` or `CelyaVox-dev`)
+- `postinstall_windows.bat` built a wrong executable path when the install directory was passed without a trailing backslash
+
 ## [1.1.8] - 2026-12-06
 
 ### Added

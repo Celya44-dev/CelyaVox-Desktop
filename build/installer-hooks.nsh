@@ -18,13 +18,13 @@
   ; The installer already runs elevated (per-machine install); the script also
   ; re-launches itself with elevation if needed.
   DetailPrint "Registering tel:/callto: protocol handlers..."
-  ExecWait `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\postinstall_windows.ps1" -InstallDir "$INSTDIR"` $0
+  ExecWait `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\postinstall_windows.ps1" -InstallDir "$INSTDIR" -AppName "${PRODUCT_NAME}"` $0
 
   ; If PowerShell fails, fallback to batch script
   ${If} $0 != 0
     DetailPrint "PowerShell script failed (code $0), falling back to batch script"
     ; cmd /c strips the outermost quotes, hence the extra pair around the whole command
-    ExecWait `cmd.exe /c ""$INSTDIR\postinstall_windows.bat" "$INSTDIR""` $0
+    ExecWait `cmd.exe /c ""$INSTDIR\postinstall_windows.bat" "$INSTDIR" "${PRODUCT_NAME}""` $0
   ${EndIf}
 !macroend
 

@@ -5,14 +5,23 @@ REM Vérification et élévation des privilèges administrateur
 setlocal enabledelayedexpansion
 
 REM Le chemin d'installation devrait être passé en paramètre, sinon on utilise le répertoire courant
-if not "%1"=="" (
-  set "INSTALL_DIR=%1"
+REM %~1 retire les guillemets ; on garantit un "\" final
+if not "%~1"=="" (
+  set "INSTALL_DIR=%~1"
 ) else (
   set "INSTALL_DIR=%~dp0"
 )
+if not "!INSTALL_DIR:~-1!"=="\" set "INSTALL_DIR=!INSTALL_DIR!\"
 
-set "APP_PATH=!INSTALL_DIR!CelyaVox.exe"
-set "PROG_ID=CelyaVox.tel"
+REM Nom du produit en 2e paramètre : CelyaVox (prod) ou CelyaVox-dev (dev)
+if not "%~2"=="" (
+  set "APP_NAME=%~2"
+) else (
+  set "APP_NAME=CelyaVox"
+)
+
+set "APP_PATH=!INSTALL_DIR!!APP_NAME!.exe"
+set "PROG_ID=!APP_NAME!.tel"
 
 REM Créer le fichier log dans %TEMP% pour éviter les problèmes d'accès
 set "LOG_FILE=%TEMP%\CelyaVox_postinstall.log"
@@ -92,21 +101,21 @@ if !errorlevel! equ 0 (
   echo [%DATE% %TIME%] [OK] Commande HKLM callto enregistree >> "!LOG_FILE!"
   
   REM Enregistrement du ProgId pour callto
-  set "PROG_ID_CALLTO=CelyaVox.callto"
+  set "PROG_ID_CALLTO=!APP_NAME!.callto"
   reg add "HKLM\Software\Classes\!PROG_ID_CALLTO!" /ve /d "Telephone Link" /f >nul 2>&1
   reg add "HKLM\Software\Classes\!PROG_ID_CALLTO!\DefaultIcon" /ve /d "\"!APP_PATH!\",0" /f >nul 2>&1
   reg add "HKLM\Software\Classes\!PROG_ID_CALLTO!\shell\open\command" /ve /d "\"!APP_PATH!\" \"%%1\"" /f >nul 2>&1
   echo [%DATE% %TIME%] [OK] ProgId callto HKLM enregistre >> "!LOG_FILE!"
   
   REM Enregistrement dans RegisteredApplications
-  reg add "HKLM\Software\RegisteredApplications" /v "CelyaVox" /d "Software\Classes\Applications\CelyaVox.exe\Capabilities" /f >nul 2>&1
+  reg add "HKLM\Software\RegisteredApplications" /v "!APP_NAME!" /d "Software\Classes\Applications\!APP_NAME!.exe\Capabilities" /f >nul 2>&1
   echo [%DATE% %TIME%] [OK] RegisteredApplications enregistre >> "!LOG_FILE!"
   
   REM Enregistrement des Capabilities
-  reg add "HKLM\Software\Classes\Applications\CelyaVox.exe\Capabilities" /v "ApplicationName" /d "CelyaVox" /f >nul 2>&1
-  reg add "HKLM\Software\Classes\Applications\CelyaVox.exe\Capabilities" /v "ApplicationDescription" /d "Telephone and VoIP application" /f >nul 2>&1
-  reg add "HKLM\Software\Classes\Applications\CelyaVox.exe\Capabilities\URLAssociations" /v "tel" /d "!PROG_ID!" /f >nul 2>&1
-  reg add "HKLM\Software\Classes\Applications\CelyaVox.exe\Capabilities\URLAssociations" /v "callto" /d "!PROG_ID_CALLTO!" /f >nul 2>&1
+  reg add "HKLM\Software\Classes\Applications\!APP_NAME!.exe\Capabilities" /v "ApplicationName" /d "!APP_NAME!" /f >nul 2>&1
+  reg add "HKLM\Software\Classes\Applications\!APP_NAME!.exe\Capabilities" /v "ApplicationDescription" /d "Telephone and VoIP application" /f >nul 2>&1
+  reg add "HKLM\Software\Classes\Applications\!APP_NAME!.exe\Capabilities\URLAssociations" /v "tel" /d "!PROG_ID!" /f >nul 2>&1
+  reg add "HKLM\Software\Classes\Applications\!APP_NAME!.exe\Capabilities\URLAssociations" /v "callto" /d "!PROG_ID_CALLTO!" /f >nul 2>&1
   echo [%DATE% %TIME%] [OK] Capabilities HKLM enregistrees >> "!LOG_FILE!"
   
   eventcreate /T INFORMATION /ID 1001 /L APPLICATION /SO "CelyaVox Installer" /D "CelyaVox protocol handler registered successfully in HKLM" 2>nul

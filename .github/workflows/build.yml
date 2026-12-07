@@ -154,6 +154,9 @@ jobs:
             Stop-Process -Id $certutil.Id -Force -ErrorAction SilentlyContinue
           }
           Write-Host "[cert] Done";
+      - name: Install RPM build tools
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
       - name: Build for Linux
         if: matrix.platform == 'linux'
         run: npm run dist:linux:prod
@@ -212,6 +215,16 @@ jobs:
         run: npm run dist:linux:dev
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build for Windows (dev)
+        if: matrix.platform == 'windows'
+        run: npm run dist:win:dev
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CS_PFX_PATH: ${{ github.workspace }}\ci-selfsigned.pfx
+          CS_PFX_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+          CSC_LINK: ${{ github.workspace }}\ci-selfsigned.pfx
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: false
       - name: Verify Windows signatures
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -333,6 +346,7 @@ jobs:
           path: |
             dist/*.AppImage
             dist/*.deb
+            dist/*.rpm
       - name: Upload Windows artifacts
         if: matrix.platform == 'windows'
         uses: actions/upload-artifact@v4
@@ -357,6 +371,7 @@ jobs:
           path: |
             dist/*dev*.AppImage
             dist/*dev*.deb
+            dist/*dev*.rpm
       - name: Upload Windows dev artifacts
         if: matrix.platform == 'windows'
         uses: actions/upload-artifact@v4

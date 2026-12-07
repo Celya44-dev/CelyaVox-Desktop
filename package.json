@@ -23,6 +23,7 @@
     "dist:linux:prod": "cross-env APP_ENV=prod npm run prebuild && electron-builder --linux",
     "dist:win": "electron-builder --win --x64",
     "dist:win:prod": "cross-env APP_ENV=prod npm run prebuild && electron-builder --win --x64",
+    "dist:win:dev": "cross-env APP_ENV=dev npm run prebuild && electron-builder --win --x64",
     "dist:mac": "electron-builder --mac",
     "dist:mac:dev": "cross-env APP_ENV=dev npm run prebuild && electron-builder --mac",
     "dist:mac:prod": "cross-env APP_ENV=prod npm run prebuild && electron-builder --mac",
@@ -125,6 +126,9 @@
         },
         {
           "target": "deb"
+        },
+        {
+          "target": "rpm"
         }
       ],
       "executableArgs": [
@@ -255,6 +259,8 @@
       "artifactName": "${productName}-${version}.${ext}"
     },
     "rpm": {
+      "afterInstall": "postinstall_debian.sh",
+      "afterRemove": "postremove_debian.sh",
       "packageName": "celyavox",
       "depends": [
         "gtk3",

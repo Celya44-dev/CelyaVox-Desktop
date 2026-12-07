@@ -1,12 +1,13 @@
 #!/bin/bash
-# postremove_debian.sh - Script post-désinstallation pour le .deb
+# postremove_debian.sh - Script post-désinstallation des paquets Linux (.deb et .rpm)
 #
-# Appelé par dpkg avec $1 = remove | purge | upgrade | ...
-# Lors d'une mise à jour ("upgrade"), rien n'est supprimé : la nouvelle version
-# réinstalle ses fichiers juste après.
+# dpkg : $1 = remove | purge | upgrade | ...
+# rpm  : $1 = nombre de versions restantes (0 = désinstallation, 1+ = mise à jour)
+# Lors d'une mise à jour, rien n'est supprimé : la nouvelle version réinstalle ses
+# fichiers.
 
 case "$1" in
-    remove|purge) ;;
+    remove|purge|0) ;;
     *) exit 0 ;;
 esac
 

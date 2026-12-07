@@ -1,7 +1,9 @@
 # postinstall_windows.ps1 - Script post-installation pour Windows
 
 param(
-    [string]$InstallDir = ""
+    [string]$InstallDir = "",
+    # Nom du produit : "CelyaVox" (prod) ou "CelyaVox-dev" (dev) ; l'exécutable est <AppName>.exe
+    [string]$AppName = "CelyaVox"
 )
 
 # Vérifier si le script s'exécute avec les droits admin
@@ -16,16 +18,17 @@ if (-not $isAdmin) {
     if ($InstallDir) {
         $arguments += " -InstallDir `"$InstallDir`""
     }
+    $arguments += " -AppName `"$AppName`""
     
     # Relancer le script avec élévation
     Start-Process -FilePath powershell.exe -ArgumentList $arguments -Verb RunAs -Wait
     exit
 }
 
-Write-Host "[postinstall] Installation de CelyaVox reussie" -ForegroundColor Green
+Write-Host "[postinstall] Installation de $AppName reussie" -ForegroundColor Green
 
 try {
-    $AppPath = Join-Path $InstallDir "CelyaVox.exe"
+    $AppPath = Join-Path $InstallDir "$AppName.exe"
     $Protocols = @("tel", "callto")
     $OpenCommand = "`"$AppPath`" `"%1`""
 
@@ -37,20 +40,20 @@ try {
 
     # 1. Enregistrer dans RegisteredApplications
     New-Item -Path "HKLM:\Software\RegisteredApplications" -Force -ErrorAction SilentlyContinue | Out-Null
-    Set-ItemProperty -Path "HKLM:\Software\RegisteredApplications" -Name "CelyaVox" -Value "Software\Classes\Applications\CelyaVox.exe\Capabilities" -Force -ErrorAction SilentlyContinue
+    Set-ItemProperty -Path "HKLM:\Software\RegisteredApplications" -Name $AppName -Value "Software\Classes\Applications\$AppName.exe\Capabilities" -Force -ErrorAction SilentlyContinue
     Write-Host "  Enregistre dans RegisteredApplications"
 
     # 2. Enregistrer les Capabilities
-    $CapabilitiesPathHKLM = "HKLM:\Software\Classes\Applications\CelyaVox.exe\Capabilities"
+    $CapabilitiesPathHKLM = "HKLM:\Software\Classes\Applications\$AppName.exe\Capabilities"
     New-Item -Path $CapabilitiesPathHKLM -Force -ErrorAction SilentlyContinue | Out-Null
     Set-ItemProperty -Path $CapabilitiesPathHKLM -Name "ApplicationDescription" -Value "Telephone and VoIP application" -Force -ErrorAction SilentlyContinue
-    Set-ItemProperty -Path $CapabilitiesPathHKLM -Name "ApplicationName" -Value "CelyaVox" -Force -ErrorAction SilentlyContinue
+    Set-ItemProperty -Path $CapabilitiesPathHKLM -Name "ApplicationName" -Value $AppName -Force -ErrorAction SilentlyContinue
 
     $UrlAssocPathHKLM = "$CapabilitiesPathHKLM\URLAssociations"
     New-Item -Path $UrlAssocPathHKLM -Force -ErrorAction SilentlyContinue | Out-Null
 
     foreach ($Protocol in $Protocols) {
-        $ProgId = "CelyaVox.$Protocol"
+        $ProgId = "$AppName.$Protocol"
 
         # Declarer le support du protocole dans les Capabilities
         Set-ItemProperty -Path $UrlAssocPathHKLM -Name $Protocol -Value $ProgId -Force -ErrorAction SilentlyContinue

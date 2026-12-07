@@ -1,5 +1,5 @@
 #!/bin/bash
-# postinstall.sh - Script post-installation pour le .deb
+# postinstall_debian.sh - Script post-installation des paquets Linux (.deb et .rpm)
 
 ## postinstall: create a small wrapper that execs the real binary with flags
 ## Support both packages so dev and prod can co-exist: CelyaVox and CelyaVox-dev
@@ -64,39 +64,29 @@ case "${DPKG_MAINTSCRIPT_PACKAGE:-}" in
         ;;
 esac
 
-# Names of executables we expect to expose inside each installation dir
-NAMES=("celyavox" "celyavox-dev")
-
-for NAME in "${NAMES[@]}"; do
-    TARGET_DIR=""
-    for d in /opt/*; do
-        [ -d "$d" ] || continue
-        base=$(basename "$d")
-        lower=$(echo "$base" | tr '[:upper:]' '[:lower:]')
-        if [[ "$lower" == *"$NAME"* ]]; then
-            TARGET_DIR="$d"
-            break
-        fi
-    done
-
-    # If we found a matching dir, create wrapper there
-    if [ -n "$TARGET_DIR" ]; then
-        TARGET_BIN="$TARGET_DIR/$NAME"
-        TARGET_BIN_REAL="$TARGET_DIR/$NAME.bin"
-
-        mkdir -p "$TARGET_DIR"
-
-        if [ -f "$TARGET_BIN" ] && [ ! -f "$TARGET_BIN_REAL" ]; then
-            mv "$TARGET_BIN" "$TARGET_BIN_REAL" || true
-        fi
-
-        cat > "$TARGET_BIN" << EOF
-#!/bin/bash
-exec "$TARGET_BIN_REAL" --no-sandbox --disable-dev-shm-usage "\$@"
-EOF
-
-        if [ -f "$TARGET_BIN" ]; then
-            chmod +x "$TARGET_BIN" || true
-        fi
+# ------------------------------------------------------------
+# Lanceur : le binaire Electron est renommé <exe>.bin et remplacé par un script
+# qui ajoute --no-sandbox --disable-dev-shm-usage.
+# À chaque installation ou mise à jour, le paquet réinstalle le vrai binaire à la
+# place du script : il faut donc TOUJOURS le déplacer vers .bin (sinon le lanceur
+# continuerait d'exécuter l'ancien binaire).
+# ------------------------------------------------------------
+install_wrapper() {
+    dir="$1"
+    exe="$2"
+    bin="$dir/$exe"
+    [ -f "$bin" ] || return 0
+    # Déjà un script (lanceur) : ne pas l'écraser sur le vrai binaire
+    if [ "$(head -c 2 "$bin" 2>/dev/null)" != "#!" ]; then
+        mv -f "$bin" "$bin.bin" || return 0
     fi
-done
+    cat > "$bin" << WRAPPER
+#!/bin/sh
+exec "$bin.bin" --no-sandbox --disable-dev-shm-usage "\$@"
+WRAPPER
+    chmod 755 "$bin" || true
+    echo "✅ [postinstall] Lanceur installé: $bin → $bin.bin"
+}
+
+install_wrapper /opt/CelyaVox     celyavox
+install_wrapper /opt/CelyaVox-dev celyavox-dev
