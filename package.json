@@ -262,10 +262,6 @@
       "afterInstall": "postinstall_debian.sh",
       "afterRemove": "postremove_debian.sh",
       "packageName": "celyavox",
-      "fpm": [
-        "--verbose",
-        "--rpm-rpmbuild-define=_build_id_links none"
-      ],
       "depends": [
         "gtk3",
         "libnotify",

@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **RPM** package re-enabled (prod and dev), with the same post-install/post-remove scripts as the .deb (launcher, autostart, headset udev rule); the CI installs `rpm` and uploads the `.rpm` files
 
 ### Fixed
-- RPM build failing on the CI (`rpmbuild failed (exit code 1)`): `/usr/lib/.build-id` links disabled for rpmbuild (`_build_id_links none`), and fpm now runs with `--verbose` so the actual rpmbuild error appears in the log
+- RPM build failing on the CI (`rpmbuild failed`, `File not found: …/BUILDROOT/…`): `ubuntu-latest` now ships rpm ≥ 4.20, whose build root layout is not supported by the fpm 1.9.3 bundled with electron-builder; the Linux job is pinned to `ubuntu-24.04` (rpm 4.18)
 - Linux .deb/.rpm upgrades kept running the **previous** Electron binary: the post-install script only refreshed `celyavox.bin` on first install
 - `postremove_debian.sh` now understands rpm arguments (`0` = uninstall, `1` = upgrade)
 - Windows post-install scripts assumed the executable was `CelyaVox.exe`; the product name is now passed by the installer (`CelyaVox` or `CelyaVox-dev`)
