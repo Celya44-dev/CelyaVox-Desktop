@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.9] - 2026-12-16
+
 ### Added
 - Windows **dev** packages (`CelyaVox-dev-<version>-setup.exe`, `.msi`, portable `.exe`): `npm run dist:win:dev` and a "Build for Windows (dev)" CI step
 - **RPM** package re-enabled (prod and dev), with the same post-install/post-remove scripts as the .deb (launcher, autostart, headset udev rule); the CI installs `rpm` and uploads the `.rpm` files
+
+### Removed
+- Obsolete `package.json.windows` and `package.json.debian.old`: every package (Windows, Linux, macOS) is built from `package.json`
 
 ### Fixed
 - RPM build failing on the CI (`rpmbuild failed`, `File not found: …/BUILDROOT/…`): `ubuntu-latest` now ships rpm ≥ 4.20, whose build root layout is not supported by the fpm 1.9.3 bundled with electron-builder; the Linux job is pinned to `ubuntu-24.04` (rpm 4.18)
@@ -17,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `postremove_debian.sh` now understands rpm arguments (`0` = uninstall, `1` = upgrade)
 - Windows post-install scripts assumed the executable was `CelyaVox.exe`; the product name is now passed by the installer (`CelyaVox` or `CelyaVox-dev`)
 - `postinstall_windows.bat` built a wrong executable path when the install directory was passed without a trailing backslash
+- USB headset plugged in **after** the application started was ignored (hook switch did nothing): on Windows the HID Telephony collection may not be listed yet when the `connect` event fires; the driver now waits for the collections to settle, retries opening the device, and rescans the device list
+- Yealink headsets: the `Line Busy` indicator raised on off-hook was handled as a reject button and hung up the incoming call
+- System volume jumped to maximum while a call was ringing: the headset's internal ringer is no longer driven (the application already plays its ringtone; the ring LED is kept)
 
 ## [1.1.8] - 2026-12-06
 
