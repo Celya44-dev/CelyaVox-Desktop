@@ -69,6 +69,9 @@ if (env === 'dev') {
   packageJson.build.productName = 'CelyaVox-dev';  // Dossier userData
   packageJson.build.appId = 'fr.celya.celyavox.dev';
   packageJson.build.linux.desktop.Name = 'CelyaVox Dev';
+  // Exécutable, lanceur (.desktop) et icônes en celyavox-dev : évite les conflits
+  // de fichiers avec le paquet prod (/usr/share/applications, /usr/share/icons)
+  packageJson.build.linux.executableName = 'celyavox-dev';
   
   // Ajouter le suffixe -dev à tous les artéfacts Linux
   packageJson.build.deb = packageJson.build.deb || {};
@@ -100,6 +103,7 @@ if (env === 'dev') {
   packageJson.build.productName = 'CelyaVox';  // Dossier userData
   packageJson.build.appId = 'fr.celya.celyavox';
   packageJson.build.linux.desktop.Name = 'CelyaVox';
+  delete packageJson.build.linux.executableName;  // celyavox (issu de package.json)
   
   // Nom standard pour prod
   if (packageJson.build.deb?.artifactName) delete packageJson.build.deb.artifactName;

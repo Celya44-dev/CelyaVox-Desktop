@@ -66,7 +66,10 @@ esac
 
 # ------------------------------------------------------------
 # Lanceur : le binaire Electron est renommé <exe>.bin et remplacé par un script
-# qui ajoute --no-sandbox --disable-dev-shm-usage.
+# qui ajoute --no-sandbox --disable-dev-shm-usage --ozone-platform=x11
+# (X11/XWayland forcé : sous Wayland natif, l'application plante).
+# Exécutables : /opt/CelyaVox/celyavox et /opt/CelyaVox-dev/celyavox-dev
+# (linux.executableName fixé par scripts/prebuild.js).
 # À chaque installation ou mise à jour, le paquet réinstalle le vrai binaire à la
 # place du script : il faut donc TOUJOURS le déplacer vers .bin (sinon le lanceur
 # continuerait d'exécuter l'ancien binaire).
@@ -82,7 +85,7 @@ install_wrapper() {
     fi
     cat > "$bin" << WRAPPER
 #!/bin/sh
-exec "$bin.bin" --no-sandbox --disable-dev-shm-usage "\$@"
+exec "$bin.bin" --no-sandbox --disable-dev-shm-usage --ozone-platform=x11 "\$@"
 WRAPPER
     chmod 755 "$bin" || true
     echo "✅ [postinstall] Lanceur installé: $bin → $bin.bin"
@@ -90,3 +93,8 @@ WRAPPER
 
 install_wrapper /opt/CelyaVox     celyavox
 install_wrapper /opt/CelyaVox-dev celyavox-dev
+
+# Anciennes versions dev : l'exécutable s'appelait /opt/CelyaVox-dev/celyavox
+if [ -e /opt/CelyaVox-dev/celyavox-dev ]; then
+    rm -f /opt/CelyaVox-dev/celyavox.bin
+fi

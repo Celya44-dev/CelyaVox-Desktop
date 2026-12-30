@@ -110,7 +110,7 @@ function configureAutoLaunch({ logger, userDataDir, appEnv, appName }) {
         const file = linuxAutostartPath('celyavox-source');
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, buildDesktopEntry(`${appName} (source)`, [
-          process.execPath, appPath, '--no-sandbox', '--disable-gpu', envArg
+          process.execPath, appPath, '--no-sandbox', '--disable-gpu', '--ozone-platform=x11', envArg
         ]), 'utf8');
       }
       log(`mode développement : démarrage automatique forcé (${appPath}, ${envArg})`);
@@ -171,7 +171,7 @@ function configureAutoLaunch({ logger, userDataDir, appEnv, appName }) {
     }
 
     const file = linuxAutostartPath(appEnv === 'dev' ? 'celyavox-dev' : 'celyavox');
-    const execLine = `Exec=${[appImage, '--no-sandbox', '--disable-dev-shm-usage'].map(quoteDesktopArg).join(' ')}`;
+    const execLine = `Exec=${[appImage, '--no-sandbox', '--disable-dev-shm-usage', '--ozone-platform=x11'].map(quoteDesktopArg).join(' ')}`;
     if (fs.existsSync(file)) {
       // Mettre à jour le chemin de l'AppImage en conservant les réglages de l'utilisateur
       const content = fs.readFileSync(file, 'utf8');
@@ -182,7 +182,7 @@ function configureAutoLaunch({ logger, userDataDir, appEnv, appName }) {
       log('AppImage : fichier autostart supprimé par l\'utilisateur, choix respecté');
     } else {
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, buildDesktopEntry(appName, [appImage, '--no-sandbox', '--disable-dev-shm-usage']), 'utf8');
+      fs.writeFileSync(file, buildDesktopEntry(appName, [appImage, '--no-sandbox', '--disable-dev-shm-usage', '--ozone-platform=x11']), 'utf8');
       log(`AppImage : inscrit au démarrage (${file})`);
     }
     writeState(userDataDir, 'appimage');
